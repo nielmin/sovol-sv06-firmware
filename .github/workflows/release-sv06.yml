@@ -4,48 +4,34 @@ on:
   push:
     tags:
       - 'v*'
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: 'Release tag (leave blank for auto vYYYY.MM.DD-HHMM)'
-        type: string
-      prerelease:
-        description: 'Mark as prerelease'
-        default: true
-        type: boolean
-      draft:
-        description: 'Save as draft release'
-        default: false
-        type: boolean
 
 permissions:
   contents: write
 
 jobs:
-  resolve-tag:
-    runs-on: ubuntu-latest
-    outputs:
-      tag: ${{ steps.meta.outputs.tag }}
-    steps:
-      - id: meta
-        run: |
-          TAG="${GITHUB_REF_NAME:-}"
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TAG="${{ inputs.tag }}"
-            [ -n "$TAG" ] || TAG="v$(date -u +'%Y.%m.%d-%H%M')"
-          fi
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-
   build:
-    needs: resolve-tag
     uses: ./.github/workflows/build-marlin.yml
     with:
-      tag: ${{ needs.resolve-tag.outputs.tag }}
+      tag: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
 
   publish:
-    needs: [ resolve-tag, build ]
+    needs: build
     runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || format('v{0}', github.run_id) }}
     steps:
+      - name: Normalize date-based tag for manual runs
+        id: tag
+        run: |
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="${{ github.ref_name }}"
+          else
+            TAG="v$(date -u +'%Y.%m.%d-%H%M')"
+          fi
+          SAFE_TAG=$(printf '%s' "$TAG" | tr -c 'A-Za-z0-9._-' '_')
+          echo "value=$TAG" >> "$GITHUB_OUTPUT"
+          echo "safe=$SAFE_TAG" >> "$GITHUB_OUTPUT"
+
       - uses: actions/download-artifact@v4
         with:
           name: ${{ needs.build.outputs.artifact_name }}
@@ -53,19 +39,17 @@ jobs:
 
       - name: Write release notes
         run: |
-          SAFE_TAG=$(printf '%s' "${{ needs.resolve-tag.outputs.tag }}" | tr -c 'A-Za-z0-9._-' '_')
           cat > RELEASE_BODY.md <<EOF
           - **Printer:** Sovol SV06 (non-Ace, \`BOARD_SOVOL_V131\`)
           - **Commit:** \`${GITHUB_SHA}\`
-          - **Flash Note:** Rename \`firmware-sv06-${SAFE_TAG}.bin\` on a FAT32 microSD card, flash, then run \`M502\` and \`M500\`.
+          - **Flash Note:** Rename \`firmware-sv06-${{ steps.tag.outputs.safe }}.bin\` on a FAT32 microSD card, flash, then run \`M502\` and \`M500\`.
           EOF
 
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ needs.resolve-tag.outputs.tag }}
-          name: Sovol SV06 Marlin ${{ needs.resolve-tag.outputs.tag }}
+          tag_name: ${{ steps.tag.outputs.value }}
+          name: Sovol SV06 Marlin ${{ steps.tag.outputs.value }}
           files: dist/*
           body_path: RELEASE_BODY.md
           prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
-          draft: ${{ github.event_name == 'workflow_dispatch' && inputs.draft || false }}
           generate_release_notes: true
