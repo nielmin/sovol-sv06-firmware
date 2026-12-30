@@ -177,7 +177,6 @@
 #define PROBING_MARGIN_BACK                      25
 #define PROBING_MARGIN_RIGHT                     10
 #define PROBING_MARGIN_LEFT                      25
-#define X_AXIS_TWIST_COMPENSATION
 
 //
 // Temperature
