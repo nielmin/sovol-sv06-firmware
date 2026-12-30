@@ -1,8 +1,8 @@
 /**
- * Config.h - Marlin Firmware distilled configuration
- * Usage: Place this file in the 'Marlin' folder with the name 'Config.h'.
+- Config.h - Marlin Firmware distilled configuration (Optimized for Sovol SV06)
+- Usage: Place this file in the 'Marlin' folder with the name 'Config.h'.
  *
- * Exported by Marlin build on 2026-11-26 at 08:08:25.
+- Based on export from 2026-11-26 at 08:08:25.
  */
 
 //
@@ -90,13 +90,13 @@
 #define DEFAULT_AXIS_STEPS_PER_UNIT              { 80, 80, 800, 691.5 }
 #define AXIS_RELATIVE_MODES                      { false, false, false, false }
 #define DEFAULT_MAX_FEEDRATE                     { 300, 300, 10, 100 }
-#define DEFAULT_MAX_ACCELERATION                 { 3000, 3000, 100, 5000 }
+#define DEFAULT_MAX_ACCELERATION                 { 3000, 2500, 100, 5000 }
 #define STEP_STATE_E                             HIGH
 #define STEP_STATE_X                             HIGH
 #define STEP_STATE_Y                             HIGH
 #define STEP_STATE_Z                             HIGH
-#define DEFAULT_ACCELERATION                     3000
-#define DEFAULT_TRAVEL_ACCELERATION              3000
+#define DEFAULT_ACCELERATION                     2000
+#define DEFAULT_TRAVEL_ACCELERATION              2500
 #define DEFAULT_RETRACT_ACCELERATION             3000
 #define DEFAULT_MINIMUMFEEDRATE                  0.0
 #define DEFAULT_MINTRAVELFEEDRATE                0.0
@@ -167,6 +167,8 @@
 #define USE_PROBE_FOR_Z_HOMING
 #define Z_PROBE_FEEDRATE_FAST                    (4*60)
 #define PROBING_BED_TEMP                         0
+#define PROBE_OFFSET_WIZARD
+#define PROBE_OFFSET_WIZARD_START_Z              -4.0
 
 //
 // Leveling
@@ -175,6 +177,7 @@
 #define PROBING_MARGIN_BACK                      25
 #define PROBING_MARGIN_RIGHT                     10
 #define PROBING_MARGIN_LEFT                      25
+#define X_AXIS_TWIST_COMPENSATION
 
 //
 // Temperature
@@ -273,7 +276,7 @@
 #define AUTO_BED_LEVELING_BILINEAR
 #define RESTORE_LEVELING_AFTER_G28
 #define MAX_SAVED_MESHES                         100
-#define EVENT_GCODE_AFTER_G29                    "G28XY\nM500"
+#define EVENT_GCODE_AFTER_G29                    "G28XY"
 #define LEVELING_NOZZLE_TEMP                     120
 #define SEGMENT_LEVELED_MOVES
 #define ENABLE_LEVELING_FADE_HEIGHT
@@ -517,6 +520,6 @@
 // Baby-Stepping
 //
 #define BABYSTEPPING
-#define BABYSTEP_MULTIPLICATOR_Z                 8
+#define BABYSTEP_MULTIPLICATOR_Z                 4
 #define BABYSTEP_ZPROBE_OFFSET
 #define BABYSTEP_MULTIPLICATOR_XY                1
