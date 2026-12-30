@@ -35,6 +35,7 @@ jobs:
           # If using full files instead of distilled Config.h, copy them here:
           # cp repo/config/sv06/Configuration.h marlin/Marlin/Configuration.h
           # cp repo/config/sv06/Configuration_adv.h marlin/Marlin/Configuration_adv.h
+          cp repo/config/sv06/_Statusscreen.h marlin/Marlin/_Statusscreen.h
 
       - name: Set up Python
         uses: actions/setup-python@v5
