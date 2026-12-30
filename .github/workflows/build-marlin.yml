@@ -1,4 +1,3 @@
-name: Build SV06 Marlin Firmware
 
 on:
   push:
@@ -29,13 +28,44 @@ jobs:
           path: marlin
           fetch-depth: 1
 
-      - name: Copy SV06 configuration files
+      - name: Checkout Marlin example configurations
+        uses: actions/checkout@v4
+        with:
+          repository: MarlinFirmware/Configurations
+          ref: ${{ env.MARLIN_REF }}
+          path: marlin-configs
+          fetch-depth: 1
+
+      - name: Seed Sovol SV-06 example files and apply custom config
         run: |
-          cp repo/config/sv06/Config.h marlin/Marlin/Config.h
-          # If using full files instead of distilled Config.h, copy them here:
-          # cp repo/config/sv06/Configuration.h marlin/Marlin/Configuration.h
-          # cp repo/config/sv06/Configuration_adv.h marlin/Marlin/Configuration_adv.h
-          cp repo/config/sv06/_Statusscreen.h marlin/Marlin/_Statusscreen.h
+          pwd
+          ls -la marlin || true
+          mkdir -p marlin/marlin
+
+          EXAMPLE_DIR="marlin-configs/config/examples/Sovol/SV-06"
+          test -d "$EXAMPLE_DIR"
+
+          # Copy example configs & any shipped screen headers (_Statusscreen.h, _Bootscreen.h, etc.)
+          cp -r "$EXAMPLE_DIR"/* marlin/Marlin/
+
+          # Apply your repo's Config.h (if your build/exporter consumes it)
+          if [ -f repo/config/sv06/Config.h ]; then
+            cp repo/config/sv06/Config.h marlin/Marlin/Config.h
+          fi
+
+          # Overlay full Configuration.h / Configuration_adv.h if present in your repo
+          if [ -f repo/config/sv06/Configuration.h ]; then
+            cp repo/config/sv06/Configuration.h marlin/Marlin/Configuration.h
+          fi
+          if [ -f repo/config/sv06/Configuration_adv.h ]; then
+            cp repo/config/sv06/Configuration_adv.h marlin/Marlin/Configuration_adv.h
+          fi
+
+          # Only keep CUSTOM_STATUS_SCREEN_IMAGE if _Statusscreen.h actually landed in marlin/Marlin/
+          if [ ! -f marlin/Marlin/_Statusscreen.h ]; then
+            echo "::warning::No _Statusscreen.h in Sovol/SV-06 example; disabling CUSTOM_STATUS_SCREEN_IMAGE"
+            sed -i 's/^#define CUSTOM_STATUS_SCREEN_IMAGE/\/\/ #define CUSTOM_STATUS_SCREEN_IMAGE/' marlin/Marlin/Config.h marlin/Marlin/Configuration.h 2>/dev/null || true
+          fi
 
       - name: Set up Python
         uses: actions/setup-python@v5
