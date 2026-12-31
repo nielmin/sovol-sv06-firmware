@@ -2,7 +2,7 @@
  * Config.h - Marlin Firmware distilled configuration
  * Usage: Place this file in the 'Marlin' folder with the name 'Config.h'.
  *
- * Exported by Marlin build on 2026-11-26 at 08:08:25.
+ * Exported by Marlin build on 2026-12-30 at 21:53:48.
  */
 
 //
@@ -124,13 +124,46 @@
 //
 // Motion Control
 //
-#define INPUT_SHAPING_Y
+#define FTM_TRAJECTORY_TYPE                      TRAPEZOIDAL
+#define FTM_SHAPING_DEFAULT_FREQ_Z               21.0f
+#define FTM_SHAPING_V_TOL_E                      0.05f
+#define FTM_SHAPING_V_TOL_X                      0.05f
+#define FTM_SHAPING_V_TOL_Y                      0.05f
+#define FTM_SHAPING_V_TOL_Z                      0.05f
+#define FTM_POLY6_ACCELERATION_OVERSHOOT         1.875f
+#define FTM_SHAPER_2HEI
+#define FTM_DEFAULT_SHAPER_E                     ftMotionShaper_NONE
+#define FTM_DEFAULT_SHAPER_Z                     ftMotionShaper_NONE
+#define FTM_SHAPER_ZVDD
+#define FTM_SHAPER_EI
+#define FTM_SHAPER_ZV
+#define FTM_SHAPER_3HEI
+#define FTM_SHAPING_ZETA_E                       0.03f
+#define FTM_SHAPING_ZETA_X                       0.15f
+#define FTM_SHAPING_ZETA_Y                       0.15f
+#define FTM_SHAPING_ZETA_Z                       0.03f
+#define FTM_SHAPING_DEFAULT_FREQ_E               21.0f
+#define FTM_SHAPING_DEFAULT_FREQ_X               55.0f
+#define FTM_SHAPING_DEFAULT_FREQ_Y               45.0f
+#define FTM_BUFFER_SIZE                          128
+#define FTM_POLYS
+#define FTM_FS                                   1000
+#define FT_MOTION
 #define SHAPING_ZETA_X                           0.15
 #define SHAPING_ZETA_Y                           0.15
 #define INPUT_SHAPING_X
+#define INPUT_SHAPING_Y
 #define SHAPING_FREQ_X                           55.0
 #define SHAPING_FREQ_Y                           45.0
+#define FTM_SHAPER_ZVD
+#define FT_MOTION_MENU
+#define FTM_MINIMUM_CRUISE_RATIO                 0.5f
+#define FTM_SHAPER_ZVDDD
+#define FTM_MIN_SHAPE_FREQ                       20
+#define FTM_SHAPER_MZV
 #define SHAPING_MENU
+#define FTM_DEFAULT_SHAPER_X                     ftMotionShaper_ZV
+#define FTM_DEFAULT_SHAPER_Y                     ftMotionShaper_ZV
 
 //
 // Endstops
@@ -167,6 +200,7 @@
 #define USE_PROBE_FOR_Z_HOMING
 #define Z_PROBE_FEEDRATE_FAST                    (4*60)
 #define PROBING_BED_TEMP                         0
+
 #define PROBE_OFFSET_WIZARD
 #define PROBE_OFFSET_WIZARD_START_Z              -4.0
 
@@ -361,6 +395,7 @@
 // Interface
 //
 #define LCD_LANGUAGE                             en
+#define ENCODER_DEBOUNCE                         SIMPLE
 
 //
 // Nozzle Park
@@ -496,6 +531,7 @@
 #define I_HYBRID_THRESHOLD                       3
 #define X_SLAVE_ADDRESS                          3
 #define EDGE_STEPPING
+#define Y_CURRENT                                900
 #define E1_HYBRID_THRESHOLD                      30
 #define STEALTHCHOP_XY
 #define Y2_STALL_SENSITIVITY                     Y_STALL_SENSITIVITY
@@ -505,7 +541,6 @@
 #define TMC_DEBUG
 #define Y_SLAVE_ADDRESS                          3
 #define E0_RSENSE                                0.15
-#define Y_CURRENT                                900
 #define X_MICROSTEPS                             16
 #define V_HYBRID_THRESHOLD                       3
 #define E4_HYBRID_THRESHOLD                      30
