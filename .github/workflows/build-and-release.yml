@@ -1,22 +1,14 @@
-name: Build SV06 Marlin Firmware
+name: SV06 Marlin Firmware
 
 on:
   push:
     branches: [ main ]
     paths:
-      - '.github/workflows/build-sv06.yml'
+      - '.github/workflows/build-and-release.yml'
       - 'config/sv06/**'
-  workflow_dispatch:
-  workflow_call:
-    inputs:
-      tag:
-        required: false
-        type: string
-        default: ''
-    outputs:
-      artifact_name:
-        description: 'Uploaded artifact name containing firmware and metadata'
-        value: ${{ jobs.build.outputs.artifact_name }}
+
+permissions:
+  contents: write
 
 env:
   MARLIN_REF: 2.1.3.1
@@ -26,10 +18,8 @@ env:
   CONFIG_DIR: repo/config/sv06
 
 jobs:
-  build:
+  build-and-release:
     runs-on: ubuntu-latest
-    outputs:
-      artifact_name: ${{ steps.stage.outputs.artifact_name }}
     steps:
       - name: Checkout repositories
         uses: actions/checkout@v4
@@ -56,16 +46,21 @@ jobs:
           set -euo pipefail
           test -d marlin/Marlin
           test -d "$EXAMPLE_DIR"
+
           cp -r "$EXAMPLE_DIR"/. marlin/Marlin/
+
           for f in Config.h Configuration.h Configuration_adv.h _Statusscreen.h _Bootscreen.h; do
             [ -f "$CONFIG_DIR/$f" ] && cp "$CONFIG_DIR/$f" "marlin/Marlin/$f"
           done
+
           if [ ! -f marlin/Marlin/_Statusscreen.h ]; then
+            echo "::warning::No _Statusscreen.h found; disabling CUSTOM_STATUS_SCREEN_IMAGE"
             sed -i 's/^#define CUSTOM_STATUS_SCREEN_IMAGE/\/\/ #define CUSTOM_STATUS_SCREEN_IMAGE/' \
               marlin/Marlin/Config.h marlin/Marlin/Configuration.h 2>/dev/null || true
           fi
 
-      - uses: actions/setup-python@v5
+      - name: Setup Python and PlatformIO cache
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
@@ -77,17 +72,16 @@ jobs:
           key: pio-sv06-${{ env.MARLIN_REF }}-${{ env.PIO_ENV }}-${{ hashFiles('marlin/platformio.ini', 'marlin/ini/**/*.ini') }}
           restore-keys: pio-sv06-${{ env.MARLIN_REF }}-${{ env.PIO_ENV }}-
 
-      - name: Build firmware
+      - name: Build and stage release assets
+        id: meta
         run: |
+          set -euo pipefail
           python -m pip install --upgrade pip platformio
           pio run -d marlin -e "$PIO_ENV"
 
-      - name: Stage and upload artifact
-        id: stage
-        run: |
-          set -euo pipefail
-          LABEL="${{ inputs.tag || github.run_number }}"
-          SAFE_TAG=$(printf '%s' "$LABEL" | tr -c 'A-Za-z0-9._-' '_')
+          TAG="v$(date -u +'%Y.%m.%d-%H%M')"
+          SAFE_TAG=$(printf '%s' "$TAG" | tr -c 'A-Za-z0-9._-' '_')
+
           BIN_SRC=$(find "marlin/.pio/build/$PIO_ENV" -maxdepth 2 -name '*.bin' | head -n 1)
           test -n "$BIN_SRC"
 
@@ -95,12 +89,30 @@ jobs:
           BIN_NAME="firmware-sv06-${SAFE_TAG}.bin"
           cp "$BIN_SRC" "dist/$BIN_NAME"
           [ -f "$CONFIG_DIR/Config.h" ] && cp "$CONFIG_DIR/Config.h" "dist/Config-${SAFE_TAG}.h"
+
+          cat > dist/BUILD_INFO.md <<EOF
+          - **Printer:** Sovol SV06 (non-Ace, \`BOARD_SOVOL_V131\`)
+          - **Marlin / Config Ref:** \`${MARLIN_REF}\` / \`${CONFIG_REF}\`
+          - **PlatformIO Env:** \`${PIO_ENV}\`
+          - **Commit:** \`${GITHUB_SHA}\`
+          - **Flash Note:** Rename \`${BIN_NAME}\` on a FAT32 microSD card, flash, then run \`M502\` and \`M500\`.
+          EOF
+
           (cd dist && sha256sum * > SHA256SUMS.txt)
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
-          ARTIFACT_NAME="sv06-dist-${{ github.run_id }}"
-          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/upload-artifact@v4
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: ${{ steps.stage.outputs.artifact_name }}
+          name: sv06-${{ steps.meta.outputs.tag }}
           path: dist/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: Sovol SV06 Marlin ${{ steps.meta.outputs.tag }}
+          files: dist/*
+          body_path: dist/BUILD_INFO.md
+          prerelease: ${{ github.event_name == 'workflow_dispatch' && inputs.prerelease || false }}
+          generate_release_notes: true
